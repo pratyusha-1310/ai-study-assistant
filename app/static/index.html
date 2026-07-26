@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Study Assistant - Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="static/index.css">
+    <!-- Marked.js for rendering markdown responses -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <i class="fa-solid fa-graduation-cap logo-icon"></i>
+                <h2>Study<span>AI</span></h2>
+            </div>
+            
+            <nav class="nav-menu">
+                <button class="nav-btn active" data-tab="upload">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Upload Materials
+                </button>
+                <button class="nav-btn" data-tab="chat">
+                    <i class="fa-solid fa-comments"></i> Chat Q&A
+                </button>
+                <button class="nav-btn" data-tab="summary">
+                    <i class="fa-solid fa-file-invoice"></i> Study Notes
+                </button>
+                <button class="nav-btn" data-tab="quiz">
+                    <i class="fa-solid fa-list-check"></i> Practice Quiz
+                </button>
+                <button class="nav-btn" data-tab="exam">
+                    <i class="fa-solid fa-award"></i> Exam Prep Mode
+                </button>
+            </nav>
+
+            <div class="document-status-card" id="doc-status-card">
+                <div class="status-header">
+                    <span class="status-dot offline" id="status-dot"></span>
+                    <span class="status-text" id="status-text">No Material Loaded</span>
+                </div>
+                <div class="status-details" id="status-details">
+                    Upload a PDF document to begin studying.
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- HEADER -->
+            <header class="content-header">
+                <h1 id="page-title">Upload Study Materials</h1>
+                <div class="api-status">
+                    <span class="badge">FastAPI RAG + LangGraph</span>
+                </div>
+            </header>
+
+            <!-- TAB PANELS -->
+            <div class="tab-panel active" id="panel-upload">
+                <div class="card upload-card">
+                    <div class="upload-area" id="drop-zone">
+                        <i class="fa-solid fa-file-pdf file-icon"></i>
+                        <h3>Drag & drop your study PDF here</h3>
+                        <p>or click to browse your files</p>
+                        <input type="file" id="file-input" accept=".pdf" style="display: none;">
+                        <span class="file-limits">Maximum size: 25MB (PDF only)</span>
+                    </div>
+
+                    <div class="progress-bar-container" id="upload-progress-container" style="display: none;">
+                        <div class="progress-info">
+                            <span id="uploading-file-name">Processing PDF...</span>
+                            <span id="upload-percent">0%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="upload-progress-bar"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card info-card">
+                    <h3><i class="fa-solid fa-circle-info"></i> How it works</h3>
+                    <div class="steps-grid">
+                        <div class="step-item">
+                            <div class="step-num">1</div>
+                            <h4>Parse & Split</h4>
+                            <p>We extract text from your PDF pages and split them into semantic, overlapping chunks using LangChain.</p>
+                        </div>
+                        <div class="step-item">
+                            <div class="step-num">2</div>
+                            <h4>Vector Indexing</h4>
+                            <p>Your document chunks are converted to high-dimensional embeddings and indexed inside a local FAISS store.</p>
+                        </div>
+                        <div class="step-item">
+                            <div class="step-num">3</div>
+                            <h4>Retrieval-Augmented Study</h4>
+                            <p>Ask questions, generate custom summaries, take quizzes, and compile study guides strictly based on your documents.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHAT PANEL -->
+            <div class="tab-panel" id="panel-chat">
+                <div class="chat-container">
+                    <div class="chat-messages" id="chat-messages">
+                        <div class="message assistant">
+                            <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                            <div class="msg-bubble">
+                                Hello! Ask me anything about your uploaded study materials. I will answer strictly based on the content of the documents.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chat-input-area">
+                        <form id="chat-form">
+                            <input type="text" id="chat-input" placeholder="What is recursion? Ask a question..." autocomplete="off">
+                            <button type="submit" class="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUMMARY PANEL -->
+            <div class="tab-panel" id="panel-summary">
+                <div class="summary-controls card">
+                    <div class="form-group">
+                        <label for="summary-focus">Focus Area (Optional)</label>
+                        <div class="input-with-button">
+                            <input type="text" id="summary-focus" placeholder="e.g. Call Stack, Base Case, Time Complexity...">
+                            <button class="action-btn" id="generate-summary-btn">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Study Notes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="summary-results-container" id="summary-results-container" style="display: none;">
+                    <div class="summary-grid">
+                        <div class="card notes-card">
+                            <h3><i class="fa-solid fa-file-lines"></i> Study Notes</h3>
+                            <div class="notes-content markdown-body" id="notes-content">
+                                <!-- Rendered Markdown Notes -->
+                            </div>
+                        </div>
+                        
+                        <div class="card concepts-card">
+                            <h3><i class="fa-solid fa-key"></i> Key Concepts</h3>
+                            <div class="concepts-list" id="concepts-list">
+                                <!-- List of concept badges -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="empty-state" id="summary-empty-state">
+                    <i class="fa-solid fa-file-signature"></i>
+                    <h3>No Summary Generated Yet</h3>
+                    <p>Enter an optional focus area and click "Generate Study Notes" to analyze your document.</p>
+                </div>
+            </div>
+
+            <!-- QUIZ PANEL -->
+            <div class="tab-panel" id="panel-quiz">
+                <div class="quiz-controls card" id="quiz-init-card">
+                    <i class="fa-solid fa-circle-question quiz-icon-lg"></i>
+                    <h2>Practice MCQ Quiz</h2>
+                    <p>Test your knowledge with 10 multiple-choice questions dynamically generated from your uploaded study materials.</p>
+                    <button class="action-btn" id="start-quiz-btn">
+                        <i class="fa-solid fa-play"></i> Generate & Start Quiz
+                    </button>
+                </div>
+
+                <div class="card quiz-card" id="quiz-player-card" style="display: none;">
+                    <div class="quiz-header">
+                        <span class="quiz-progress" id="quiz-question-num">Question 1 of 10</span>
+                        <div class="quiz-score" id="quiz-current-score">Score: 0/0</div>
+                    </div>
+
+                    <div class="quiz-body">
+                        <h3 class="quiz-question" id="quiz-question-text">Question text goes here?</h3>
+                        <div class="options-container" id="quiz-options-container">
+                            <!-- Options buttons -->
+                        </div>
+
+                        <div class="feedback-card" id="quiz-feedback-card" style="display: none;">
+                            <div class="feedback-header">
+                                <i class="fa-solid" id="feedback-icon"></i>
+                                <span id="feedback-title">Correct!</span>
+                            </div>
+                            <p class="feedback-text" id="feedback-explanation">Explanation content goes here.</p>
+                        </div>
+                    </div>
+
+                    <div class="quiz-footer">
+                        <button class="secondary-btn" id="prev-question-btn" style="display: none;">Previous</button>
+                        <button class="action-btn" id="next-question-btn">Next Question</button>
+                    </div>
+                </div>
+
+                <div class="card quiz-score-card" id="quiz-result-card" style="display: none;">
+                    <i class="fa-solid fa-trophy trophy-icon"></i>
+                    <h2>Quiz Completed!</h2>
+                    <p class="score-summary">You scored <span id="final-score-text">0</span> out of 10.</p>
+                    <div class="score-rating" id="score-rating-text">Good job! Keep studying!</div>
+                    <button class="action-btn" id="restart-quiz-btn">Try Again</button>
+                </div>
+            </div>
+
+            <!-- EXAM PREP PANEL -->
+            <div class="tab-panel" id="panel-exam">
+                <div class="exam-controls card" id="exam-init-card">
+                    <i class="fa-solid fa-circle-nodes exam-icon-lg"></i>
+                    <h2>LangGraph Exam Prep Mode</h2>
+                    <p>Invokes a stateful LangGraph workflow to compile a complete study package: chapter summaries, important topics, 10 MCQs, 5 short questions, and a revision checklist.</p>
+                    <div class="form-group" style="max-width: 500px; margin: 1.5rem auto 0 auto;">
+                        <input type="text" id="exam-focus" placeholder="Focus area (optional)">
+                    </div>
+                    <button class="action-btn" id="start-exam-btn" style="margin-top: 1rem;">
+                        <i class="fa-solid fa-gears"></i> Run LangGraph Workflow
+                    </button>
+                </div>
+
+                <div class="exam-results-container" id="exam-results-container" style="display: none;">
+                    <!-- Menu to navigate segments -->
+                    <div class="exam-tabs">
+                        <button class="exam-tab-btn active" data-segment="summary">Summary</button>
+                        <button class="exam-tab-btn" data-segment="topics">Important Topics</button>
+                        <button class="exam-tab-btn" data-segment="checklist">Checklist</button>
+                        <button class="exam-tab-btn" data-segment="mcq">Practice MCQs</button>
+                        <button class="exam-tab-btn" data-segment="short">Short Answers</button>
+                    </div>
+
+                    <div class="exam-segment-card card">
+                        <div class="exam-segment active" id="segment-summary">
+                            <h3><i class="fa-solid fa-book-open"></i> Chapter Summary</h3>
+                            <div class="markdown-body" id="exam-summary-text"></div>
+                        </div>
+
+                        <div class="exam-segment" id="segment-topics">
+                            <h3><i class="fa-solid fa-list-ul"></i> Extracted Important Topics</h3>
+                            <div class="topics-grid" id="exam-topics-list"></div>
+                        </div>
+
+                        <div class="exam-segment" id="segment-checklist">
+                            <h3><i class="fa-solid fa-square-check"></i> Revision Checklist</h3>
+                            <p class="checklist-desc">Check off items as you master them:</p>
+                            <div class="checklist-items" id="exam-checklist-items"></div>
+                        </div>
+
+                        <div class="exam-segment" id="segment-mcq">
+                            <h3><i class="fa-solid fa-circle-question"></i> Exam MCQ Practice</h3>
+                            <div class="exam-mcqs" id="exam-mcq-list"></div>
+                        </div>
+
+                        <div class="exam-segment" id="segment-short">
+                            <h3><i class="fa-solid fa-pen-clip"></i> Short-Answer Questions</h3>
+                            <div class="exam-shorts" id="exam-short-list"></div>
+                        </div>
+                    </div>
+
+                    <div class="exam-footer-actions">
+                        <button class="action-btn" id="download-guide-btn"><i class="fa-solid fa-download"></i> Download Complete Study Guide</button>
+                        <button class="secondary-btn" id="reset-exam-btn">Restart Exam Mode</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Spinner Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay" style="display: none;">
+        <div class="spinner-container">
+            <div class="spinner"></div>
+            <p id="loading-text">Analyzing documents...</p>
+        </div>
+    </div>
+
+    <!-- Custom JS Scripts -->
+    <script src="static/index.js"></script>
+</body>
+</html>
